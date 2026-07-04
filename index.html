@@ -1,0 +1,327 @@
+```html
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mr. AI - Premium Aydınlık</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Google Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            /* Görseldeki zarif degrade arka plan */
+            background: linear-gradient(180deg, #ffffff 0%, #ffffff 50%, #cce0ff 100%);
+        }
+
+        /* Arka plan animasyonu için canvas */
+        #particle-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Ortadaki 4 köşeli yıldız efekti */
+        .sparkle-icon {
+            background: linear-gradient(135deg, #4285F4, #EA4335, #FBBC05, #34A853);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.5rem;
+            animation: pulse-sparkle 3s infinite ease-in-out;
+        }
+
+        @keyframes pulse-sparkle {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+
+        /* Mesajlaşma alanı için scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.1); border-radius: 10px; }
+
+        /* Mesaj giriş animasyonları */
+        .message-enter {
+            animation: slideUpFade 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            transform: translateY(15px);
+        }
+
+        @keyframes slideUpFade {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Gönder butonu aktif durumu */
+        .send-btn-active {
+            background-color: #10b981 !important; /* Premium Yeşil */
+            color: white !important;
+        }
+
+        .typing-dot {
+            display: inline-block;
+            width: 5px;
+            height: 5px;
+            background-color: #10b981;
+            border-radius: 50%;
+            margin: 0 2px;
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="relative flex flex-col items-center">
+
+    <!-- Premium Yeşil Parçacıklar -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Ana Arayüz -->
+    <div class="relative w-full max-w-3xl h-full flex flex-col z-10">
+        
+        <!-- Üst Bar (Header) -->
+        <header class="flex justify-between items-center p-5 text-gray-700">
+            <button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition">
+                <i class="fa-solid fa-chevron-left text-lg"></i>
+            </button>
+            <button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-100 transition">
+                <i class="fa-solid fa-ellipsis text-lg"></i>
+            </button>
+        </header>
+
+        <!-- Karşılama Ekranı (İlk Açılış) -->
+        <div id="greeting-screen" class="flex-1 flex flex-col items-center justify-center px-6 transition-opacity duration-500">
+            <!-- Renkli Yıldız İkonu (SVG ile daha şık) -->
+            <svg class="w-12 h-12 mb-6 sparkle-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 0C12 6.62742 17.3726 12 24 12C17.3726 12 12 17.3726 12 24C12 17.3726 6.62742 12 0 12C6.62742 12 12 6.62742 12 0Z" fill="url(#paint0_linear)"/>
+                <defs>
+                    <linearGradient id="paint0_linear" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#4285F4"/>
+                        <stop offset="0.33" stop-color="#EA4335"/>
+                        <stop offset="0.66" stop-color="#FBBC05"/>
+                        <stop offset="1" stop-color="#34A853"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+            <h1 class="text-3xl sm:text-4xl font-medium text-gray-800 text-center leading-tight tracking-tight">
+                Keşfedilecek yeni<br>fikirleriniz var mı?
+            </h1>
+        </div>
+
+        <!-- Sohbet Ekranı (Başlangıçta Gizli) -->
+        <div id="chat-screen" class="flex-1 overflow-y-auto px-4 sm:px-8 pb-4 hidden flex-col gap-6">
+            <!-- Mesajlar buraya eklenecek -->
+        </div>
+
+        <!-- Yazıyor Göstergesi -->
+        <div id="typing-indicator" class="hidden px-8 pb-4">
+            <div class="bg-white/80 backdrop-blur-md shadow-sm border border-gray-100 rounded-2xl rounded-tl-sm px-4 py-3 inline-flex items-center gap-1">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+
+        <!-- Alt Giriş Alanı (Görseldeki gibi yüzen hap tasarımı) -->
+        <div class="p-4 w-full flex justify-center pb-6 sm:pb-8">
+            <form id="chat-form" class="w-full bg-white rounded-full shadow-[0_4px_25px_rgba(0,0,0,0.05)] border border-gray-200/60 p-1.5 flex items-center gap-2 transition-all duration-300 focus-within:shadow-[0_8px_30px_rgba(16,185,129,0.15)] focus-within:border-green-200">
+                
+                <button type="button" class="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded-full transition-colors flex-shrink-0">
+                    <i class="fa-solid fa-plus text-lg"></i>
+                </button>
+
+                <input 
+                    type="text" 
+                    id="message-input" 
+                    class="flex-1 bg-transparent border-none outline-none text-gray-800 px-2 py-3 text-base sm:text-lg placeholder-gray-500"
+                    placeholder="Mr. AI'a sor..."
+                    autocomplete="off"
+                >
+
+                <button type="button" class="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-100 rounded-full transition-colors flex-shrink-0">
+                    <i class="fa-solid fa-microphone text-lg"></i>
+                </button>
+
+                <button 
+                    type="submit" 
+                    id="send-btn"
+                    class="w-10 h-10 flex items-center justify-center bg-gray-100 text-gray-400 rounded-full transition-all duration-300 flex-shrink-0"
+                    disabled
+                >
+                    <i class="fa-solid fa-arrow-up text-lg"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- PREMİUM YEŞİL PARÇACIK ANİMASYONU ---
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 1; // Zarif boyut
+                this.speedX = Math.random() * 0.4 - 0.2;
+                this.speedY = Math.random() * -0.6 - 0.2; // Hafifçe yukarı doğru uçuş
+                // Premium yeşil tonları
+                const opacity = Math.random() * 0.4 + 0.1;
+                this.color = `rgba(16, 185, 129, ${opacity})`; 
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.y < -10) {
+                    this.y = canvas.height + 10;
+                    this.x = Math.random() * canvas.width;
+                }
+                if (this.x > canvas.width + 10) this.x = -10;
+                if (this.x < -10) this.x = canvas.width + 10;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const numParticles = Math.min((window.innerWidth * window.innerHeight) / 12000, 100);
+            for (let i = 0; i < numParticles; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(particle => {
+                particle.update();
+                particle.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+
+        initParticles();
+        animateParticles();
+
+
+        // --- ARAYÜZ VE SOHBET MANTIĞI ---
+        const chatForm = document.getElementById('chat-form');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+        const greetingScreen = document.getElementById('greeting-screen');
+        const chatScreen = document.getElementById('chat-screen');
+        const typingIndicator = document.getElementById('typing-indicator');
+
+        // Premium Yanıtlar
+        const premiumResponses = [
+            "Elbette efendim. Bu konuyu sizin için en ince detayına kadar analiz ediyorum.",
+            "Muazzam bir soru. Sistemlerim bu vizyoner yaklaşımınız için en optimal cevabı hazırlıyor.",
+            "Emredersiniz. Beklentilerinizi karşılayacak zarif bir çözüm sunmak benim yegane görevimdir.",
+            "Ben Mr. AI. İsteğinizi algıladım ve derhal eyleme geçiyorum. Lütfen bir saniye tanıyın.",
+            "Harika bir perspektif efendim. Bu isteğinizi Premium kalite standartlarında işliyorum."
+        ];
+
+        // Input değiştiğinde gönder butonunun rengini ayarla
+        messageInput.addEventListener('input', (e) => {
+            if(e.target.value.trim().length > 0) {
+                sendBtn.classList.add('send-btn-active');
+                sendBtn.removeAttribute('disabled');
+            } else {
+                sendBtn.classList.remove('send-btn-active');
+                sendBtn.setAttribute('disabled', 'true');
+            }
+        });
+
+        function addMessage(text, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex w-full message-enter ${isUser ? 'justify-end' : 'justify-start'}`;
+
+            const bubbleHtml = isUser
+                ? `<div class="bg-gray-100 text-gray-800 px-5 py-3 rounded-2xl rounded-tr-sm max-w-[85%] text-base shadow-sm">${text}</div>`
+                : `<div class="bg-white border border-gray-100 shadow-sm text-gray-800 px-5 py-3 rounded-2xl rounded-tl-sm max-w-[90%] text-base leading-relaxed">
+                    <div class="flex items-center gap-2 mb-1">
+                        <i class="fa-solid fa-sparkles text-green-500 text-xs"></i>
+                        <span class="text-xs font-semibold text-green-600 tracking-wide uppercase">Mr. AI</span>
+                    </div>
+                    ${text}
+                   </div>`;
+
+            messageDiv.innerHTML = bubbleHtml;
+            chatScreen.appendChild(messageDiv);
+            chatScreen.scrollTop = chatScreen.scrollHeight;
+        }
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = messageInput.value.trim();
+            if (!text) return;
+
+            // Karşılama ekranını gizle, sohbet ekranını göster
+            if (!greetingScreen.classList.contains('hidden')) {
+                greetingScreen.style.opacity = '0';
+                setTimeout(() => {
+                    greetingScreen.classList.add('hidden');
+                    chatScreen.classList.remove('hidden');
+                    chatScreen.classList.add('flex');
+                }, 300);
+            }
+
+            // Mesajı ekle ve inputu temizle
+            addMessage(text, true);
+            messageInput.value = '';
+            sendBtn.classList.remove('send-btn-active');
+            sendBtn.setAttribute('disabled', 'true');
+
+            // Mr. AI Düşünüyor animasyonu
+            setTimeout(() => {
+                typingIndicator.classList.remove('hidden');
+                chatScreen.scrollTop = chatScreen.scrollHeight;
+                
+                // Yapay zeka yanıtı
+                setTimeout(() => {
+                    typingIndicator.classList.add('hidden');
+                    const randomResponse = premiumResponses[Math.floor(Math.random() * premiumResponses.length)];
+                    addMessage(randomResponse, false);
+                }, 1800 + Math.random() * 1000);
+                
+            }, 400);
+        });
+    </script>
+</body>
+</html>
+
+
+```
+
